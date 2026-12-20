@@ -810,8 +810,7 @@ house1:{music:'town',rows:['WWWWWWWWWWW','WWWWWWWWWWW','KKKKKFFFFFU','KKKKKFFFFF
 house2:{music:'town',rows:['WWWWWWWWW','WWWWWWWWW','FFFFFFFFD','FFFFFFFFF','FFFFFFFFF','FFFFFFFFF','FFFFFFFFF'],
   objs:()=>[ob(TX(3),TY(4),3,2,SP.rug,0,0,{layer:0,solid:false}),
     ob(TX(0),TY(2),1,2,SP.bed,-1,-1,{msg:"Your bed. Still warm. Five more minutes...? Nah — Bazza's waiting!"}),
-    ob(TX(2),TY(2),2,1,SP.pc,-2,-14,{msg:"Your computer. The dial-up's still trying to connect... since last Tuesday."}),
-    ob(TX(4),TY(2),1,1,SP.shelf1,-1,-16,{msg:"'The Big Book of Downunda Critters'. You've read it about a hundred times."}),
+    ob(TX(4),TY(2),1,1,SP.shelf1,-1,-16,{msg:["'The Big Book of Downunda Places'. You've read it about a hundred times.","Glittering reefs, red deserts, misty rainforests, snowy peaks and the bright lights of the Big Smoke. One day you'll see them all."]}),
     ob(TX(7),TY(2),1,1,SP.tv,-1,-12,{msg:"Your game console. You were up till 2am playing Bushmates Racing again."}),
     ob(TX(0),TY(6),1,1,SP.plant,-1,-8,{msg:"A cactus. The only plant tough enough to survive your room."}),
     ob(TX(8),TY(6),1,1,SP.fan,0,-12,{msg:"A pedestal fan. Your best mate every summer."}),
@@ -7702,13 +7701,13 @@ function trinketImg(k,sz){const key=k+'_'+sz;if(TRKC.has(key))return TRKC.get(ke
       for(const[x,y]of[[.2,.3],[.82,.22],[.14,.62],[.88,.58]]){g.fillStyle='#ffffff';g.fillRect(Math.round(x*sz),Math.round(y*sz),1,1);}}
     g.fillStyle='#7a4a2a';g.fillRect(Math.round(sz*.14),sz-bh,sz-2*Math.round(sz*.14),bh);g.fillStyle='#a8744a';g.fillRect(Math.round(sz*.14),sz-bh,sz-2*Math.round(sz*.14),1);}
   TRKC.set(key,c);return c;}
-function ensureTrk(k){if(ITEMS[k]||!trkParse(k))return;const t=trkParse(k);ITEMS[k]={name:`${MON[t.sp].name} ${TRK_KINDS[t.kind]}`,desc:`A little ${trkName(k)} from a trinket capsule. Show it off on the wall shelf in your room, or give it to someone special.`};
+function ensureTrk(k){if(ITEMS[k]||!trkParse(k))return;const t=trkParse(k);ITEMS[k]={name:`${MON[t.sp].name} ${TRK_KINDS[t.kind]}`,desc:`A little ${trkName(k)} from a trinket capsule. Show it off on the display shelf in your room, or give it to someone special.`};
   ICONART[k]=g=>{const im=trinketImg(k,14);if(im)g.drawImage(im,1,1);};}
 function randTrinket(){const pool=DEX.filter(k=>MON[k]&&SP[k]&&(!LEGS.includes(k)||Math.random()<.15));const sp=pool[Math.floor(Math.random()*pool.length)],kinds=['fig','globe'];return `trk_${kinds[Math.floor(Math.random()*kinds.length)]}_${sp}`;}
 {const bl=bagList;bagList=function(){const a=bl(),T0=trinkets();for(const k of Object.keys(T0).sort())if(T0[k]>0&&trkParse(k)){ensureTrk(k);a.push({k,trk:1,n:T0[k]});}return a;};}
-{const ba=bagAction;bagAction=async function(k,tm){if(typeof k==='string'&&k.startsWith('trk_'))return say(`It's a ${trkName(k)}! Tiny and very collectable. Show it off on the wall shelf in your room, or give it to a servo clerk or Bush Nurse.`);return ba(k,tm);};}
+{const ba=bagAction;bagAction=async function(k,tm){if(typeof k==='string'&&k.startsWith('trk_'))return say(`It's a ${trkName(k)}! Tiny and very collectable. Show it off on the display shelf in your room, or give it to a servo clerk or Bush Nurse.`);return ba(k,tm);};}
 /* --- room: wall shelf for trinkets (separate from the plushie spots) --- */
-const TRKSLOTS=[{n:'Top shelf (left)',dx:3,dy:-12},{n:'Top shelf (right)',dx:18,dy:-12},{n:'Bottom shelf (left)',dx:3,dy:-2},{n:'Bottom shelf (right)',dx:18,dy:-2}];
+const TRKSLOTS=[{n:'Top shelf (left)',dx:4,dy:-20},{n:'Top shelf (right)',dx:18,dy:-20},{n:'Bottom shelf (left)',dx:4,dy:-7},{n:'Bottom shelf (right)',dx:18,dy:-7}];
 const trkRoom=()=>{const a=Array.isArray(S.f.trkRoom)?S.f.trkRoom:[];while(a.length<TRKSLOTS.length)a.push(null);return S.f.trkRoom=a;};
 const trkGifts=()=>(S.f.trkGift=S.f.trkGift&&typeof S.f.trkGift==='object'?S.f.trkGift:{});
 function trkFree(k){return(trinkets()[k]||0)-trkRoom().filter(x=>x===k).length;}
@@ -7718,16 +7717,24 @@ function drawTrkPreview(k){const{w,cx}=previewBox();const im=trinketImg(k,40);ct
 async function pickTrk(prompt,extra){const L=Object.keys(trinkets()).filter(k=>trkParse(k)&&trkFree(k)>0).sort();if(!L.length&&!extra){await say("You haven't got any spare trinkets. Knock capsules off the coin pusher at the Pixel Palace, or try the capsule machines outside the servos!");return null;}
   const opts=L.map(k=>`${trkName(k)} x${trkFree(k)}`).concat(extra||[],'Cancel');CHP=i=>{if(i<L.length)drawTrkPreview(L[i]);};const r=await ask(prompt,opts);CHP=null;
   if(r<0||r===opts.length-1)return null;if(r>=L.length)return '__extra'+(r-L.length);return L[r];}
-async function arrangeTrk(){if(!Object.values(trinkets()).some(n=>n>0)&&!trkRoom().some(Boolean))return say("Your little wall shelf for trinkets. It's empty for now... Trinkets come in capsules: try the coin pusher at the Pixel Palace, or the capsule machines outside the servos!");
+async function arrangeTrk(){if(!Object.values(trinkets()).some(n=>n>0)&&!trkRoom().some(Boolean))return say("Your display shelf for trinkets. It's empty for now... Trinkets come in capsules: try the coin pusher at the Pixel Palace, or the capsule machines outside the servos!");
   for(;;){const sl=trkRoom();const opts=TRKSLOTS.map((s,i)=>`${s.n}: ${sl[i]?trkName(sl[i]):'—'}`).concat('Done');const r=await ask('Arrange your trinkets! Which spot?',opts);
     if(r<0||r>=TRKSLOTS.length){autosave();return;}
     const pick=await pickTrk(`Put which trinket on the ${TRKSLOTS[r].n.toLowerCase()}?`,sl[r]?['Take it down']:[]);if(pick===null)continue;
     sl[r]=pick==='__extra0'?null:pick;sfx('pop');refreshPlushObjs();}}
 {const pd=plushDecoFor;plushDecoFor=function(id,def){const out=pd(id,def);
-  if(id==='house2'){const sl=trkRoom();TRKSLOTS.forEach((s,i)=>{const k=sl[i];if(!k)return;ensureTrk(k);const im=trinketImg(k,11);if(im)out.push(ob(TX(7),TY(1),1,1,im,s.dx,s.dy,{layer:0,solid:false,plushDeco:1}));});}
+  if(id==='house2'){const sl=trkRoom();TRKSLOTS.forEach((s,i)=>{const k=sl[i];if(!k)return;ensureTrk(k);const im=trinketImg(k,11);if(im)out.push(ob(TX(2),TY(2),1,1.02,im,s.dx,s.dy,{solid:false,plushDeco:1}));});}
   const tk=trkGifts()[id];if(tk&&trkParse(tk)){const im=trinketImg(tk,11);if(im){if(def.rows===MAPS.servo.rows)out.push(ob(TX(2),TY(3),1,1.02,im,13,-13,{solid:false,plushDeco:1}));else if(def.rows===MAPS.nurse.rows)out.push(ob(TX(6),TY(3),1,1.02,im,6,-11,{solid:false,plushDeco:1}));}}
   return out;};}
-{const ho=MAPS.house2.objs;MAPS.house2.objs=()=>ho().concat([ob(TX(7),TY(1),2,1,SP.trkShelf||SP.win,0,-14,{layer:0,solid:false,msg:'x',use:arrangeTrk})]);}
+/* the trinket display shelf: a standing timber unit with two open shelves and a little cupboard, where the computer desk used to be */
+function trkStandDraw(g,s){const Q=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x*s),Math.round(y*s),Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)));};
+  Q(1,1,30,38,'#a8744a');Q(1,1,30,1,'#c89060');Q(1,38,30,1,'#7a4e2e');
+  for(const[y,h]of[[3,12],[17,11]]){Q(3,y,12,h,'#6a4428');Q(17,y,12,h,'#6a4428');Q(3,y,12,1,'#5a3820');Q(17,y,12,1,'#5a3820');}
+  Q(15,3,2,26,'#a8744a');Q(15,3,1,26,'#c08a5a');
+  for(const y of[15,28]){Q(3,y,26,2,'#a8744a');Q(3,y,26,1,'#c89060');}
+  Q(3,30,12,7,'#9a6a40');Q(17,30,12,7,'#9a6a40');Q(3,30,12,1,'#b4824e');Q(17,30,12,1,'#b4824e');Q(15,30,2,7,'#7a4e2e');Q(12,33,2,1.4,'#e8c878');Q(18,33,2,1.4,'#e8c878');}
+function trkStand(){if(!SP.trkStand){SP.trkStand=spr(32,40,g=>trkStandDraw(g,1),false);try{const[hc,hg]=mk(48,60);trkStandDraw(hg,1.5);e4hdSet(SP.trkStand,hc);}catch(e){}}return SP.trkStand;}
+{const ho=MAPS.house2.objs;MAPS.house2.objs=()=>ho().concat([ob(TX(2),TY(2),2,1,trkStand(),0,-24,{msg:'x',use:arrangeTrk})]);}
 /* --- gifting: each NPC can take one plushie AND one trinket --- */
 const canGiftPlush=()=>!gifts()[cur.id]&&PLIDS().some(sp=>plushFree(sp)>0);
 const canGiftTrk=()=>!trkGifts()[cur.id]&&Object.keys(trinkets()).some(k=>trkParse(k)&&trkFree(k)>0);
@@ -7794,7 +7801,7 @@ GAMES.pusher={init:()=>{const g={O:puLoad(),day:(S.f.pusher&&S.f.pusher.day)||da
     g.pops=(g.pops||[]).filter(p=>++p.t<40);if(g.banner&&--g.banner.n<=0)g.banner=null;if(g.lights>0)g.lights--;
     /* capsule prize: open it */
     if(g.prizes&&g.prizes.length&&!g.opening){const k=g.prizes.shift();g.opening=true;run(async()=>{ensureTrk(k);trinkets()[k]=(trinkets()[k]||0)+1;noteWon('t',k);await jingle(`The capsule pops open... ${PL.name} got a ${trkName(k).toUpperCase()}!`);
-      if(!S.f.trkTip){S.f.trkTip=1;await say("Trinkets go in your BAG. Show them off on the little wall shelf in your room, or give one to a servo clerk or Bush Nurse!");}puSave(g);autosave();g.opening=false;});}},
+      if(!S.f.trkTip){S.f.trkTip=1;await say("Trinkets go in your BAG. Show them off on the display shelf in your room, or give one to a servo clerk or Bush Nurse!");}puSave(g);autosave();g.opening=false;});}},
   draw(g){const W=PU.W,D=PU.D,pj=(x,z)=>{const s=.6+.4*z/D;return[128+(x-W/2)*2.25*s,58+z*1.42,s];};arcBg('#2a1040','#120818');const T2=g.t||0;
     const LG=(x0,y0,x1,y1,st)=>{const gr=ctx.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,c])=>gr.addColorStop(o,c));return gr;};
     const quad=(pts,fill)=>{ctx.fillStyle=fill;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.fill();};
@@ -8813,6 +8820,17 @@ function photoImg(id,w,h,frame){const key=id+'_'+w+'_'+h+'_'+(frame?1:0);if(PHC.
   if(phShiny(id)){for(const[x,y]of[[.15,.2],[.85,.3],[.2,.75]])P(g,Math.round(x*iw),Math.round(y*ih),'#fff8c0');}
   g.restore();if(frame){R(g,0,0,w,fb,'#8a5a32');R(g,0,h-fb,w,fb,'#6a4024');R(g,0,0,fb,h,'#9a6a3a');R(g,w-fb,0,fb,h,'#6a4024');if(fb>1){R(g,1,1,w-2,1,'#c8986a');}if(phShiny(id)){R(g,0,0,w,1,'#f0c040');R(g,0,0,1,h,'#f0c040');}}
   PHC.set(key,c);return c;}
+/* HD photos: the photo's scene and frame are scaled up as drawn, and the Bushmate is drawn from its full-size sprite on top
+   (smoothly scaled down when the photo is small), the same way overworld Bushmates are drawn with HD art on */
+function photoHD(id,w,h,frame){const k=phSp(id);if(!MON[k]||!SP[k])return null;const K=6;
+  const[b,bg]=mk(w,h);const fb=frame?Math.max(1,Math.round(w/16)):0;bg.save();bg.beginPath();bg.rect(fb,fb,w-fb*2,h-fb*2);bg.clip();bg.translate(fb,fb);const iw=w-fb*2,ih=h-fb*2;
+  drawHabitat(bg,habitatOf(k),iw,ih,k.length*7+k.charCodeAt(0),TOD[k]);if(phShiny(id)){for(const[x,y]of[[.15,.2],[.85,.3],[.2,.75]])P(bg,Math.round(x*iw),Math.round(y*ih),'#fff8c0');}bg.restore();
+  if(frame){R(bg,0,0,w,fb,'#8a5a32');R(bg,0,h-fb,w,fb,'#6a4024');R(bg,0,0,fb,h,'#9a6a3a');R(bg,w-fb,0,fb,h,'#6a4024');if(fb>1){R(bg,1,1,w-2,1,'#c8986a');}if(phShiny(id)){R(bg,0,0,w,1,'#f0c040');R(bg,0,0,1,h,'#f0c040');}}
+  const[c,g]=mk(w*K,h*K);g.imageSmoothingEnabled=false;g.drawImage(b,0,0,w*K,h*K);
+  const img=monImg({key:k,shiny:phShiny(id),gem:phGem(id)});if(img){const s=Math.round(ih*.86),x=Math.round(iw/2-s/2),y=ih-s+Math.round(s*.06)-Math.max(1,Math.round(ih*.05));
+    g.save();g.beginPath();g.rect(fb*K,fb*K,iw*K,ih*K);g.clip();const S2=s*K;g.imageSmoothingEnabled=S2<img.width;g.imageSmoothingQuality='high';g.drawImage(img,(fb+x)*K,(fb+y)*K,S2,S2);g.restore();}
+  c.__hd2=1;return c;}
+{const pi=photoImg;photoImg=function(id,w,h,frame){const c=pi(id,w,h,frame);if(c&&!c.__hdAlt&&!c.__hdGen&&!c.__hd2)c.__hdGen=()=>{try{return photoHD(id,w,h,frame);}catch(e){return null;}};return c;};}
 const photos=()=>(S.f.photos=S.f.photos&&typeof S.f.photos==='object'?S.f.photos:{});
 const photoGifts=()=>(S.f.photoGift=S.f.photoGift&&typeof S.f.photoGift==='object'?S.f.photoGift:{});
 const photoName=id=>`${phShiny(id)?'Sparkly ':''}${phGemName(id)}${titleCase(MON[phSp(id)].name)} photo`;
@@ -13997,7 +14015,7 @@ async function gachaTalk(){const P=60;
     PL.money-=P;try{sfx('blip');}catch(e){}await say("You pop the coins in and give the crank a good turn... KA-CHUNK!");
     const k=randTrinket();ensureTrk(k);trinkets()[k]=(trinkets()[k]||0)+1;try{if(typeof noteWon==='function')noteWon('t',k);}catch(e){}
     await capsuleFx(k);try{await jingle(`The capsule pops open... ${PL.name} got a ${trkName(k).toUpperCase()}!`);}finally{CAPFX=null;}
-    if(!S.f.trkTip){S.f.trkTip=1;await say("Trinkets live in your BAG. Show them off on the wall shelf in your room, or give one to someone special.");}}}
+    if(!S.f.trkTip){S.f.trkTip=1;await say("Trinkets live in your BAG. Show them off on the display shelf in your room, or give one to someone special.");}}}
 const GACHA={bbend:[16,8],falls:[19,17],town2:[15,7],town3:[21,7],ghost:[26,7],town4:[12,7],town5:[10,13]};
 for(const id in GACHA){const M=MAPS[id];if(!M)continue;const oo=M.objs;M.objs=function(){const a=(oo.apply(this,arguments)||[]).slice();const[x,y]=GACHA[id];
   a.push(ob(x,y,1,1,gachaSpr(),0,-11,{exBelow:1,use:gachaTalk}));return a;};}
@@ -14884,7 +14902,7 @@ function introBg(){const[c,g]=mk(SW,SH);g.imageSmoothingEnabled=false;const R=(x
   R(0,FL,SW,SH-FL,'#e6eef0');{let y=FL,st=8;while(y<SH){R(0,y,SW,1,'#c8d6dc');y+=st;st=Math.round(st*1.45);}}
   g.strokeStyle='#c8d6dc';g.lineWidth=1;for(let i=-12;i<=12;i++){const x0=128+i*22,x1=128+i*44;g.beginPath();g.moveTo(x0+.5,FL);g.lineTo(x1+.5,SH);g.stroke();}
   R(0,FL,SW,4,'rgba(60,80,90,.10)');
-  try{const t=MAPS.lab.objs().find(o=>o.x===0&&o.y===5&&o.img);if(t)g.drawImage(t.img,-8,18,t.img.width*2,t.img.height*2);}catch(e){}
+  try{try{useChompTank();}catch(_){}const t=SP.tank;if(t)g.drawImage(t,-6,FL-64+1,100,64);}catch(e){}
   {const x=180,y=22,w=64,h=46,hz=Math.round(y+h*.78);
    R(x-2,y-2,w+4,h+4,'#2c2430');R(x,y,w,h,'#f8f8f0');R(x+3,y+3,w-6,h-6,'#8ccbea');R(x+3,hz,w-6,Math.round(h*.22)-3,'#9ccc6a');
    g.drawImage(SP.gum,x+5,hz-21,19,25);
@@ -14895,7 +14913,55 @@ function introBg(){const[c,g]=mk(SW,SH);g.imageSmoothingEnabled=false;const R=(x
    cl(x+w-29,y+5,[[3,0,5,'#f8fcff'],[1,1,10,'#f8fcff'],[0,2,13,'#f8fcff'],[1,3,11,'#e2eef8']]);cl(x+w-21,y+11,[[4,0,6,'#f8fcff'],[2,1,11,'#f8fcff'],[0,2,16,'#f8fcff'],[0,3,16,'#f8fcff'],[1,4,14,'#e2eef8']]);
    R(x+w/2-1,y,2,h,'#f8f8f0');R(x,y+h/2-1,w,2,'#f8f8f0');R(x+3,y+3,w-6,1,'#b8e0f4');R(x-4,y+h+2,w+8,3,'#f8f8f0');R(x-4,y+h+5,w+8,1,'#9ab8c6');}
   return c;}
-function drawStage(){if(!SP.introBg)SP.introBg=introBg();ctx.drawImage(SP.introBg,0,0);
+/* the HD twin of the intro backdrop (384x288): the same room, painted with smooth shapes at 1.5x */
+function introBgHD(){const[c,g]=mk(384,288);g.scale(1.5,1.5);const FL=96;
+  const R=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);},hh=(a,b)=>{let h=(a*374761393+b*668265263)>>>0;h=(h^(h>>>13))*1274126177>>>0;return((h^(h>>>16))>>>0)/4294967296;};
+  const LG=(x0,y0,x1,y1,st)=>{const q=g.createLinearGradient(x0,y0,x1,y1);st.forEach(([o,c])=>q.addColorStop(o,c));return q;};
+  const EL=(x,y,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill();};
+  /* wall: pale painted brick */
+  R(0,0,256,FL,LG(0,0,0,FL,[[0,'#e2ecf0'],[1,'#d6e2e8']]));
+  for(let y=12,k=0;y<FL-8;y+=14,k++)for(let x=(k%2)*20-40;x<256;x+=40){const v=hh(x+300,y);
+    R(x+.5,y+.5,39,13,v<.3?'rgba(255,255,255,.22)':v>.8?'rgba(120,150,165,.07)':'rgba(255,255,255,.08)');R(x+.5,y+.5,39,.6,'rgba(255,255,255,.45)');}
+  for(let y=12;y<FL-8;y+=14)R(0,y,256,.8,'#c8d6dc');
+  for(let y=12,k=0;y<FL-8;y+=14,k++)for(let x=(k%2)*20;x<256;x+=40)R(x,y,.8,14,'#c8d6dc');
+  /* ceiling beam and its shadow */
+  R(0,0,256,10,LG(0,0,0,10,[[0,'#4a6070'],[1,'#34485a']]));R(0,9,256,1,'#26343f');R(0,10,256,5,LG(0,10,0,15,[[0,'rgba(30,50,60,.22)'],[1,'rgba(30,50,60,0)']]));
+  for(let x=20;x<256;x+=48){R(x,3,10,3,'rgba(255,255,255,.08)');}
+  /* skirting rail */
+  R(0,FL-8,256,5,LG(0,FL-8,0,FL-3,[[0,'#9ab8c6'],[.3,'#7e9eae'],[1,'#6a8a9a']]));R(0,FL-3,256,3,'#56768a');R(0,FL-8,256,.7,'#c4dbe4');
+  /* floor: big pale tiles in perspective, with the window's sunlight falling across them */
+  R(0,FL,256,192-FL,LG(0,FL,0,192,[[0,'#dfe9ec'],[1,'#eef4f5']]));
+  {let y=FL,st=8;while(y<192){R(0,y,256,.7,'#c6d4da');R(0,y+.7,256,.5,'rgba(255,255,255,.6)');y+=st;st=Math.round(st*1.45);}}
+  g.strokeStyle='#c6d4da';g.lineWidth=.7;for(let i=-12;i<=12;i++){g.beginPath();g.moveTo(128+i*22,FL);g.lineTo(128+i*44,192);g.stroke();}
+  g.fillStyle=LG(0,FL,0,150,[[0,'rgba(255,252,230,.22)'],[1,'rgba(255,252,230,0)']]);g.beginPath();g.moveTo(182,FL);g.lineTo(242,FL);g.lineTo(222,150);g.lineTo(136,150);g.closePath();g.fill();
+  R(0,FL,256,6,LG(0,FL,0,FL+6,[[0,'rgba(40,60,70,.16)'],[1,'rgba(40,60,70,0)']]));
+  /* the Chompodile tank from Bazza's room */
+  try{try{useChompTank();}catch(_){}const t=SP.tank;if(t){if(!t.__hdAlt&&t.__hdGen){t.__hdAlt=t.__hdGen();t.__hdGen=null;}EL(44,FL+2,50,3.5,'rgba(30,50,60,.18)');g.drawImage(t.__hdAlt||t,-6,FL-64+1,100,64);}}catch(e){}
+  /* window looking out on the gum tree */
+  {const x=180,y=22,w=64,h=46,hz=y+h*.74;
+   g.fillStyle='#2c2430';g.beginPath();g.roundRect(x-2.5,y-2.5,w+5,h+5,1.5);g.fill();R(x-1.5,y-1.5,w+3,h+3,'#f6f6ee');
+   g.save();g.beginPath();g.rect(x+3,y+3,w-6,h-6);g.clip();
+   R(x,y,w,h,LG(0,y,0,hz,[[0,'#6cb8e6'],[1,'#c4e6f6']]));
+   for(const[cx,cy,s]of[[x+44,y+9,1],[x+54,y+16,1.2],[x+22,y+12,.7]]){EL(cx,cy+1,7*s,2.6*s,'#e4f0f8');EL(cx-2*s,cy,4*s,2.6*s,'#fbfdff');EL(cx+2.5*s,cy-.6*s,3.6*s,2.8*s,'#fbfdff');}
+   g.fillStyle='#a8c98a';g.beginPath();g.moveTo(x,hz+1);g.quadraticCurveTo(x+20,hz-5,x+40,hz-1);g.quadraticCurveTo(x+52,hz-4,x+w,hz);g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.fill();
+   R(x,hz+1.5,w,h,LG(0,hz,0,y+h,[[0,'#9fd06a'],[1,'#7eb452']]));
+   /* gum: pale trunk, rounded canopy */
+   const tx=x+15;g.fillStyle='#ece6d6';g.beginPath();g.moveTo(tx-1.6,hz+3);g.lineTo(tx-1,hz-12);g.lineTo(tx+1,hz-12);g.lineTo(tx+1.8,hz+3);g.fill();
+   R(tx-.8,hz-7,1,3,'#c8bfa8');R(tx+.3,hz-2,1,2,'#c8bfa8');g.strokeStyle='#ece6d6';g.lineWidth=1;g.beginPath();g.moveTo(tx,hz-10);g.lineTo(tx-4,hz-14);g.moveTo(tx,hz-11);g.lineTo(tx+4,hz-15);g.stroke();
+   for(const[ox,oy,r,col]of[[-5,-16,5,'#4a7a48'],[5,-17,5.5,'#4a7a48'],[0,-20,6,'#4a7a48'],[-5,-17,4.2,'#62965a'],[4,-18.5,4.5,'#62965a'],[0,-21.5,5,'#6ea464'],[-1.5,-23,2.6,'#8cc07a']])EL(tx+ox,hz+oy,r,r*.8,col);
+   EL(tx,hz+3,6,1.2,'rgba(40,70,30,.25)');
+   for(const[bx,r]of[[x+w-24,4.6],[x+w-15,5]]){EL(bx,hz+3-r*.6,r,r*.85,'#5f8a48');EL(bx-.8,hz+2.4-r*.7,r*.8,r*.66,'#7eae5e');EL(bx-1.8,hz+1.6-r*.9,r*.38,r*.3,'#a6d080');}
+   g.fillStyle='rgba(255,255,255,.16)';g.beginPath();g.moveTo(x+6,y+3);g.lineTo(x+16,y+3);g.lineTo(x+3,y+20);g.lineTo(x+3,y+11);g.fill();g.beginPath();g.moveTo(x+38,y+h/2+2);g.lineTo(x+44,y+h/2+2);g.lineTo(x+34,y+h-3);g.lineTo(x+28,y+h-3);g.fill();
+   g.restore();
+   R(x+3,y+3,w-6,1.2,'rgba(40,60,80,.25)');R(x+3,y+3,1.2,h-6,'rgba(40,60,80,.18)');
+   R(x+w/2-1.2,y+1,2.4,h-2,'#f6f6ee');R(x+1,y+h/2-1.2,w-2,2.4,'#f6f6ee');R(x+w/2+.7,y+1,.5,h-2,'#d8dcd4');R(x+1,y+h/2+.7,w-2,.5,'#d8dcd4');
+   g.fillStyle='#2c2430';g.beginPath();g.roundRect(x-5,y+h+1.5,w+10,4.5,1);g.fill();R(x-4.3,y+h+2.1,w+8.6,2.6,'#fbfbf4');R(x-4.3,y+h+4.6,w+8.6,.9,'#c8ccc4');
+   R(x-3,y+h+6,w+6,3,LG(0,y+h+6,0,y+h+9,[[0,'rgba(40,60,70,.18)'],[1,'rgba(40,60,70,0)']]));}
+  /* a potted plant in the corner */
+  try{if(SP.plant){EL(236,FL+9,9,2,'rgba(30,50,60,.2)');g.drawImage(SP.plant.__hdAlt||SP.plant,222,FL-30,29,40);}}catch(e){}
+  return c;}
+function drawStage(){if(!SP.introBg){SP.introBg=introBg();try{e4hdSet(SP.introBg,introBgHD());}catch(e){console.warn(e);}}ctx.drawImage(SP.introBg,0,0);
+  try{const b=brutusImg();if(b&&SP.tankFg){ctx.drawImage(b,-6+BRUTUS.dx,96-64+1+BRUTUS.dy,BRUTUS.sz,BRUTUS.sz);ctx.drawImage(SP.tankFg,-6,96-64+1);}}catch(e){}
   for(const a of st().actors){if(a.a<=0)continue;ctx.globalAlpha=Math.min(1,a.a);const w=a.img.width*a.s,h=a.img.height*a.s;ctx.drawImage(a.img,Math.round(a.x-w/2),Math.round(a.y-h+4*a.s),w,h);}
   ctx.globalAlpha=1;if(st().flash>0){ctx.fillStyle=`rgba(255,255,255,${st().flash})`;ctx.fillRect(0,0,SW,SH);st().flash=Math.max(0,st().flash-.06);}}
 function drawCreate(){ctx.drawImage(SP.stageBg,0,0);ctx.fillStyle='#d8a070';ctx.beginPath();ctx.ellipse(60,170,40,8,0,0,Math.PI*2);ctx.fill();
@@ -15547,7 +15613,11 @@ hdTwin('terra',78,60,g=>{R(g,1,1,76,58,'#6a4428');R(g,3,3,72,40,'#d8ece4');R(g,3
 /* Bazza's terrarium holds a real THORNIX: its actual sprite shrunk down (lo and HD), standing on the sand */
 {const put=(c,sz,cx,foot)=>{const src=SP.mflip&&SP.mflip.thornix||SP.thornix;if(!src)return;const m=mini(src,sz),P=opaquePx(m);let x0=99,x1=0,y1=0;for(let k=0;k<P.length;k+=2){x0=Math.min(x0,P[k]);x1=Math.max(x1,P[k]);y1=Math.max(y1,P[k+1]);}
     c.getContext('2d').drawImage(m,Math.round(cx-(x0+x1+1)/2),foot-y1-1);};
-  if(SP.terra){put(SP.terra,20,22,27);const g0=SP.terra.__hdGen;if(g0)SP.terra.__hdGen=()=>{const c=g0();put(c,30,34,41);return c;};}}
+  /* the Thornix is its own overworld sprite on top of the terrarium (so HD draws it from its full-size sprite, like Brutus and every other overworld Bushmate) */
+  const thornImg=()=>{const src=SP.mflip&&SP.mflip.thornix||SP.thornix;if(!src)return null;const m=mini(src,20),P=opaquePx(m);let x0=99,x1=0,y1=0;for(let k=0;k<P.length;k+=2){x0=Math.min(x0,P[k]);x1=Math.max(x1,P[k]);y1=Math.max(y1,P[k+1]);}
+    return{img:typeof owHD==='function'?owHD(m):m,dx:Math.round(22-(x0+x1+1)/2),dy:27-y1-1};};
+  const lo=MAPS.lab.objs;MAPS.lab.objs=function(){const a=lo.apply(this,arguments);try{const i=a.findIndex(o=>o&&o.img===SP.terra),t=thornImg();
+    if(i>=0&&t){const o=a[i];a.splice(i+1,0,ob(o.x,o.y,o.w,o.h,t.img,o.dx+t.dx,o.dy+t.dy,{__exm:o.__exm,noSep:1,noWallFix:1,noRoadFix:1,solid:false,msg:o.msg}));}}catch(e){console.warn(e);}return a;};}
 /* ======================= HD ART phase 4: the red centre (Mulga Track, Spinifex Springs, Red Rock Range, Cactus Flats, Mirage Wells) =======================
    Sand, spinifex, boulders and cliffs get 24px twins. Sand that meets grass gets a soft grassy fringe, the pale sand road gets wavy edges,
    and cliffs get a lit lip / shadowed foot where they meet open ground. Same footprint as the 16px art, so nothing about the maps changes. */
@@ -19192,28 +19262,40 @@ FLYTO.push(['isle','isleDock',11,21]);
 
 /* ---------- Bazza's Chompodile tank: Brutus is the real Chompodile sprite, lying at the surface with his eyes and snout above the
    water and the rest of him seen through it, with the glass, rocks and light streaks drawn round him ---------- */
-function chompTank(k){/* a long glass tank on a timber stand against the back wall, in the same style as the Thornix terrarium */
+function chompTank(k,part){/* a long glass tank on a timber stand against the back wall, in the same style as the Thornix terrarium.
+   part 'bg' is the tank and everything behind Brutus; part 'fg' is the water and glass in front of him. Brutus himself is his own
+   overworld sprite between the two, so with HD art he's drawn from his full-size sprite like every other overworld Bushmate. */
   const BW=100,BH=64,W=Math.round(BW*k),H=Math.round(BH*k),[c,g]=mk(W,H);g.imageSmoothingEnabled=false;const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x*k),Math.round(y*k),Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));};
-  const e=(x,y,rx,ry,col)=>E(g,x*k,y*k,rx*k,ry*k,col),mx=BW/2;
+  const e=(x,y,rx,ry,col)=>E(g,x*k,y*k,rx*k,ry*k,col),mx=BW/2,wy=33;
+  if(part!=='fg'){
   r(1,1,BW-2,62,'#6a4428');r(3,3,BW-6,40,'#d8ece4');
-  const wy=33;r(3,wy,BW-6,10,'#4a98c8');r(3,41,BW-6,2,'#9a8e78');for(let x=4;x<BW-4;x+=5)r(x,41+(x%2),2,1,'#b0a48c');
+  r(3,wy,BW-6,10,'#4a98c8');r(3,41,BW-6,2,'#9a8e78');for(let x=4;x<BW-4;x+=5)r(x,41+(x%2),2,1,'#b0a48c');
   /* reeds in the corners */for(const[x,h]of[[6,16],[9,11],[BW-11,14],[BW-8,10]]){r(x,43-h,1.2,h,'#5a8a3a');e(x+.6,43-h,1.6,3,'#6aaa4a');}
   /* Brutus's basking rock: long and flat, sitting up out of the shallows */
   e(mx,41,32,3.2,'#5e574e');e(mx,38.5,28,3.6,'#6e665a');e(mx,36,24,2.6,'#8e8676');e(mx-3,35.4,16,1.3,'#a8a090');e(mx-16,39,3,1.2,'#57514a');e(mx+16,38.6,3.5,1.3,'#57514a');
-  /* Brutus, a little smaller than full size */
-  const src=SP.chompodile;if(src){const S0=44,img=k===1?mini(src,S0):src,sz=Math.round(S0*k),feet=Math.round(42*k);
-    g.drawImage(img,Math.round(mx*k-sz/2),Math.round(36*k)-feet,sz,sz);}
-  g.save();g.globalAlpha=.4;r(3,wy+1,BW-6,7,'#3a88c0');g.restore();for(let x=4;x<BW-4;x+=7)r(x,wy,4,1,'#9ad4f4');
-  r(5,5,2,20,'#ffffff');r(8,5,1,10,'rgba(255,255,255,.7)');
   /* timber stand with a little brass name plate */
-  r(1,43,BW-2,20,'#a8744a');r(1,43,BW-2,2,'#c89060');r(1,61,BW-2,2,'#7a4e30');r(mx-8,49,16,6,'#c8a040');r(mx-8,49,16,1,'#e8c870');r(mx-6,51.5,12,1,'#7a5a20');
+  r(1,43,BW-2,20,'#a8744a');r(1,43,BW-2,2,'#c89060');r(1,61,BW-2,2,'#7a4e30');r(mx-8,49,16,6,'#c8a040');r(mx-8,49,16,1,'#e8c870');r(mx-6,51.5,12,1,'#7a5a20');}
+  if(part!=='bg'){
+  g.save();g.globalAlpha=.4;r(3,wy+1,BW-6,7,'#3a88c0');g.restore();for(let x=4;x<BW-4;x+=7)r(x,wy,4,1,'#9ad4f4');
+  r(5,5,2,20,'#ffffff');r(8,5,1,10,'rgba(255,255,255,.7)');}
   return c;}
-function useChompTank(){try{if(SP.chompodile&&!(SP.tank&&SP.tank.__chomp)){const t=chompTank(1);t.__chomp=1;t.__hdGen=()=>chompTank(1.5);SP.tank=t;}}catch(e){}}
+/* Brutus inside the tank: 44px, standing on his rock (offset from the tank image's top-left corner) */
+const BRUTUS={sz:44,dx:28,dy:-6};
+function brutusImg(){const m=SP.chompodile?mini(SP.chompodile,BRUTUS.sz):null;return m&&typeof owHD==='function'?owHD(m):m;}
+function useChompTank(){try{if(SP.chompodile&&!(SP.tank&&SP.tank.__chomp2)){const t=chompTank(1,'bg');t.__chomp=1;t.__chomp2=1;t.__hdGen=()=>chompTank(1.5,'bg');SP.tank=t;
+  const f=chompTank(1,'fg');f.__hdGen=()=>chompTank(1.5,'fg');SP.tankFg=f;}}catch(e){}}
+/* in Bazza's room: Brutus and the water in front of him go straight after the tank */
+{const lo=MAPS.lab.objs;MAPS.lab.objs=function(){const a=lo.apply(this,arguments);try{useChompTank();const i=a.findIndex(o=>o&&o.img===SP.tank);const b=brutusImg();
+  if(i>=0&&b){const t=a[i],F={__exm:1,noSep:1,noWallFix:1,noRoadFix:1,solid:false,msg:t.msg};
+    a.splice(i+1,0,ob(t.x,t.y,t.w,t.h,b,t.dx+BRUTUS.dx,t.dy+BRUTUS.dy,Object.assign({},F)),ob(t.x,t.y,t.w,t.h,SP.tankFg,t.dx,t.dy,Object.assign({},F)));}
+  useChompPoster();const j=a.findIndex(o=>o&&o.img===SP.croposter),pm=chompPhotoImg();
+  if(j>=0&&pm){const p=a[j];a.splice(j+1,0,ob(p.x,p.y,p.w,p.h,pm,p.dx+1,p.dy+(14-Math.round(15*.96)),{__exm:p.__exm,layer:p.layer,solid:false,noSep:1,noWallFix:1,noRoadFix:1,msg:p.msg}));}}catch(e){console.warn(e);}return a;};}
 /* the Sanctuary's Chompodile poster shows the real Chompodile (sunning itself on a creek bank) */
 function chompPoster(k){const W=Math.round(16*k),H=Math.round(18*k),[c,g]=mk(W,H);const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(Math.round(x*k),Math.round(y*k),Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k)));};
   r(0,0,16,18,'#2a2a3a');r(1,1,14,16,'#7ac0d8');r(1,8,14,9,'#4a9a5a');r(1,8,14,1,'#6ab86a');r(1,13,14,4,'#e8c040');r(1,13,14,.8,'#f4d870');
-  const sz=Math.round(15*k),m=mini(SP.chompodile,sz);if(m)g.drawImage(m,Math.round(.5*k),Math.round(14*k)-Math.round(sz*.96));
+  /* the Chompodile in the photo is its own overworld sprite on top (see the lab objects), so HD draws it from its full-size sprite */
   return c;}
+function chompPhotoImg(){const m=SP.chompodile?mini(SP.chompodile,15):null;return m&&typeof owHD==='function'?owHD(m):m;}
 function useChompPoster(){try{if(SP.chompodile&&!(SP.croposter&&SP.croposter.__chomp)){const t=chompPoster(1);t.__chomp=1;t.__hdGen=()=>chompPoster(1.5);SP.croposter=t;}}catch(e){}}
 {const lm=loadMap;loadMap=function(){useChompTank();useChompPoster();return lm.apply(this,arguments);};}
 
