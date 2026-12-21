@@ -22146,6 +22146,9 @@ async function frenzyNet(ri,sh){if(!await npLobby('frenzy',{ri,sh,up:fUpOf(),pic
     await wait(90);
     const me=SV.P[SV.me||0];if(me)await fFinish(me);
   }finally{npSend({t:'bye'});npEnd();}}
+/* the game's version (the same number as "build" in the online update's version.json), shown on the title screen */
+const GAME_BUILD=22;
+{const od=drawTitle;drawTitle=function(){const r=od.apply(this,arguments);txt(`Version ${GAME_BUILD}`,SW-4,SH-3,{size:5.5,exact:true,bold:true,align:'right',col:'rgba(255,255,255,.75)',stroke:'#1a1224',sw:1.5});return r;};}
 window.__game={get mode(){return mode;},get PL(){return PL;},get S(){return S;},get cur(){return cur;},get busy(){return busy;},get DL(){return DL;},get CH(){return CH;},get BT(){return BT;},get panel(){return S.panel;},get menu(){return S.menu;}};
 }
 </script>
