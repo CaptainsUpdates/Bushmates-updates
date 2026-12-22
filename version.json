@@ -1,1 +1,1 @@
-{"build": 90, "date": "2026-12-21", "notes": "Bushmates only evolve by level when they level up, so a cancelled evolution stays cancelled until the next level."}
+{"build": 91, "date": "2026-12-21", "notes": "Fixed Feral Frenzy freezing for players who joined when the first level-up came. In Bushwalk you can now scroll up and down the map to look ahead."}

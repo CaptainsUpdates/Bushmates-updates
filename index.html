@@ -22401,7 +22401,7 @@ function fSmooth(){if(!SV||!SV.net)return;const k=.4;for(const o of SV.P)if(o.tx
 function fApplySnap(m,me){const prev=SV||{},pp=new Map((prev.P||[]).map(p=>[p.slot,p])),pe=new Map((prev.E||[]).map(e=>[e.id,e]));
   const keep=(o,old)=>{o.tx=o.x;o.ty=o.y;if(old&&Math.hypot(old.x-o.x,old.y-o.y)<60){o.x=old.x;o.y=old.y;}return o;};
   m.P=m.P.map(p=>keep(p,pp.get(p.slot)));const E=m.E.map(a=>keep({id:a[0],type:FETYPES[a[1]],x:a[2],y:a[3],hp:a[4],mhp:a[5],flash:a[6]?.1:0,fl:!!a[7],si:a[8]||0},pe.get(a[0])));
-  SV={stage:Math.max(0,Math.min(FSTAGE.length-1,m.st|0)),haz:m.hz||null,dd:(m.dd||[]).map(([x,y,t])=>({x,y,t})),win:m.s==='win',state:m.s,t:m.T,xp:m.xp,need:m.nd,lvl:m.lv,kills:m.k,msg:m.m,msgT:m.mt,me,sel:prev.sel||0,P:m.P,
+  SV={stage:Math.max(0,Math.min(FSTAGE.length-1,m.st|0)),haz:m.hz||null,dd:(m.dd||[]).map(([x,y,t])=>({x,y,t})),win:m.s==='win',state:m.s,t:m.T,xp:m.xp,need:m.nd,lvl:m.lv,kills:m.k,msg:m.m,msgT:m.mt,me,sel:prev.sel||0,_lk:prev._lk|0,P:m.P,
   E,R:m.R.map(([x,y,k,big,vx,vy])=>({x,y,k:k===1?'torp':k===2?'boom':null,big,vx,vy})),K:(m.K||[]).map(([x,y,own,id,t])=>({x,y,own,id,t})),F:m.F,G:m.G.map(([x,y,v,pie])=>({x,y,v,pie})),pools:m.pools.map(([x,y,r,t])=>({x,y,r,t})),net:1};}
 async function frenzyNet(ri,sh){if(!await npLobby('frenzy',{ri,sh,up:fUpOf(),pick:fStagePick}))return 'cancel';
   const isHost=NP.role==='host';
@@ -22422,7 +22422,7 @@ async function frenzyNet(ri,sh){if(!await npLobby('frenzy',{ri,sh,up:fUpOf(),pic
         const live=!npAllMatesGone();if(live&&(++sendT%3===0||SV.state!=='play'))npSend(fSnap());
         if(SV.state==='over'||SV.state==='win'||SV.state==='quit'){if(live)npSend(fSnap());break;}}
       else{
-        const i=fInput(),sig=Math.round(i.x*10)+','+Math.round(i.y*10);if(sig!==lastIn||i.f||++sendT%10===0){npSend({t:'fi',x:i.x,y:i.y,f:i.f|0});lastIn=sig;}
+        const i=SV.state==='level'?{x:0,y:0,f:0}:fInput(),sig=Math.round(i.x*10)+','+Math.round(i.y*10);   /* (fInput clears the buttons, which froze a guest's level-up picks) */if(sig!==lastIn||i.f||++sendT%10===0){npSend({t:'fi',x:i.x,y:i.y,f:i.f|0});lastIn=sig;}
         let last=null;for(const m of npTake())if(m.p.t==='fs')last=m.p;else if(m.p.t==='bye'){await say(`${npName(0)} has gone.`);return;}
         if(last){const wasLevel=SV.state==='level';fApplySnap(last,NP.me);if(SV.state==='level'&&!wasLevel){SV.sel=0;sfx('up');}}fSmooth();
         const me=SV.P[NP.me];if(me&&pickedLv===SV.lvl&&SV.state==='level')me.choices=null;
@@ -23538,7 +23538,10 @@ async function wVote(){const run=WK.run,nx=wNext(run);WK.votes=run.P.map(p=>({se
   for(;;){await wait(1);if(WK.quit)return null;
     for(const p of run.P){if(p.gone)continue;const i=p.idx,u=WK.ui[i],V=WK.votes[i];if(u.menu||u.msg||u.busy||u.scr!=='map')continue;
       if(wp(i,'start')){wRunU(i,()=>wPause(i,false));continue;}
-      if(!V.lock){if(wp(i,'left')){V.sel=(V.sel+nx.length-1)%nx.length;wS('blip',i);}if(wp(i,'right')){V.sel=(V.sel+1)%nx.length;wS('blip',i);}
+      /* up and down scroll the map to look ahead (or back), whether or not you've voted */
+      {const sn=nx[Math.min(V.sel,nx.length-1)],base=Math.min(100,(sn?wNY(sn):250)-130),lo=Math.min(0,-74-base);   /* no further than the top of the map */
+        if(wp(i,'up')){if((V.scroll||0)>lo)wS('blip',i);V.scroll=Math.max(lo,(V.scroll||0)-28);}if(wp(i,'down')){if((V.scroll||0)<0)wS('blip',i);V.scroll=Math.min(0,(V.scroll||0)+28);}}
+      if(!V.lock){if(wp(i,'left')){V.sel=(V.sel+nx.length-1)%nx.length;V.scroll=0;wS('blip',i);}if(wp(i,'right')){V.sel=(V.sel+1)%nx.length;V.scroll=0;wS('blip',i);}
         if(wp(i,'a')){V.lock=true;wS('start',i);}else if(wp(i,'b'))wRunU(i,()=>wPause(i,false));}
       else if(wp(i,'b')){V.lock=false;wS('bump',i);}}
     const act=run.P.filter(p=>!p.gone);if(act.length&&act.every(p=>WK.votes[p.idx].lock&&!WK.ui[p.idx].busy)){
@@ -23631,7 +23634,7 @@ const WNODE={fight:['#c86a4a','⚔','Wild Bushmates'],elite:['#d83a6a','☠','To
 function wDrawMap(waiting){const run=WK.run,me=WK.me,pr=run.P[me];ctx.fillStyle='#1c2a1a';ctx.fillRect(0,0,SW,SH);
   const g=ctx.createLinearGradient(0,0,0,SH);g.addColorStop(0,'rgba(60,90,50,.4)');g.addColorStop(1,'rgba(120,80,40,.35)');ctx.fillStyle=g;ctx.fillRect(0,0,SW,SH);
   for(let i=0;i<30;i++){const x=(i*71)%SW,y=((i*47)%SH);ctx.fillStyle='rgba(140,180,100,.08)';ctx.beginPath();ctx.ellipse(x,y,6+(i%4)*3,3,0,0,7);ctx.fill();}
-  const nx=wNext(run),V=(WK.votes&&WK.votes[me])||{sel:0},selN=nx[Math.min(V.sel,nx.length-1)];const tgtCam=Math.max(-56,Math.min(100,(selN?wNY(selN):250)-130));WK.cam=WK.cam==null?tgtCam:WK.cam+(tgtCam-WK.cam)*.15;
+  const nx=wNext(run),V=(WK.votes&&WK.votes[me])||{sel:0},selN=nx[Math.min(V.sel,nx.length-1)];const tgtCam=Math.max(V.scroll?-74:-56,Math.min(100,(selN?wNY(selN):250)-130+(V.scroll||0)));   /* scrolled right up, the boss sits clear of the top bar */WK.cam=WK.cam==null?tgtCam:WK.cam+(tgtCam-WK.cam)*.15;
   ctx.save();ctx.translate(0,-WK.cam);const M=run.map,Y=n=>wNY(n);
   ctx.lineWidth=1;for(const s of M.E){const[a,b]=s.split('>');const[r,c]=a.split(',').map(Number);const n0=M.N[r][c],n1=M.N[r+1][+b];if(!n0||!n1)continue;const walked=run.path.some(p=>p[0]===r&&p[1]===c)&&run.path.some(p=>p[0]===r+1&&p[1]===+b);
     ctx.strokeStyle=walked?'rgba(255,230,150,.85)':'rgba(220,200,160,.35)';ctx.setLineDash(walked?[]:[2,2]);ctx.beginPath();ctx.moveTo(wNX(n0),Y(n0));ctx.lineTo(wNX(n1),Y(n1));ctx.stroke();}
@@ -23653,7 +23656,7 @@ function wDrawMap(waiting){const run=WK.run,me=WK.me,pr=run.P[me];ctx.fillStyle=
   if(waiting){txt('Waiting for your mates...',12,SH-14,{size:7,exact:true,bold:true,col:'#c8f0a0',shadow:false});}
   else if(selN){const[col,gl,nm]=WNODE[selN.t];txt(`${gl}  ${nm}`,12,SH-14,{size:7,exact:true,bold:true,col,shadow:false});}
   txt(`${WACTS[Math.min(2,run.act)].n}`,244,SH-14.5,{size:6,exact:true,bold:true,align:'right',col:'#c8f0a0',shadow:false});
-  if(!waiting)txt(V.lock?`Waiting for the team to vote...  ${KN('b')}: change my vote`:`◀▶ choose  ${KN('a')}: ${wCoop()?'vote':'go'}   ${KN('start')}: deck & menu`,12,SH-7,{size:5,exact:true,bold:true,col:'#a8b8a8',shadow:false});
+  if(!waiting)txt(V.lock?`Waiting for the team to vote...  ▲▼ scroll  ${KN('b')}: change my vote`:`◀▶ choose  ▲▼ scroll  ${KN('a')}: ${wCoop()?'vote':'go'}   ${KN('start')}: deck & menu`,12,SH-7,{size:5,exact:true,bold:true,col:'#a8b8a8',shadow:false});
   if(wCoop()){run.P.forEach((p,i)=>{const x=8+i*62,y=16;ctx.fillStyle='rgba(10,8,18,.7)';ctx.beginPath();ctx.roundRect(x-2,y-1,60,9,2);ctx.fill();ctx.fillStyle=WPCOL[i];ctx.fillRect(x,y+1,3,5);
     txt(`${p.name}${p.gone?' (gone)':p.down?' (KO)':''} ${p.down||p.gone?'':p.hp+'/'+p.max}`,x+5,y+6,{size:4.8,exact:true,bold:true,col:p.gone?'#8a8a8a':p.down?'#ff9a8a':'#ffffff',shadow:false});});}}
 function wDrawIntentIcon(e,x,y){const o=e.intent;if(!o||e.dead)return;const[s,col]=wIntentStr(e);
@@ -24250,7 +24253,7 @@ const HBG=(()=>{const W=SW,H=SH,HZ=66;let seed=1;const rnd=()=>{seed=(seed*16807
   const b0=battle;battle=async function(...a){LVUP.clear();return b0.apply(this,a);};
   checkEvos=async function(){const L=[...LVUP];LVUP.clear();for(const m of PL.party.slice())if(L.includes(m)&&canLvlEvo(m))await evolve(m,EVO[m.key].to);};}
 /* the game's version (the same number as "build" in the online update's version.json), shown on the title screen */
-const GAME_BUILD=90;
+const GAME_BUILD=91;
 {const od=drawTitle;drawTitle=function(){const r=od.apply(this,arguments);txt(`Version ${GAME_BUILD}`,SW-4,SH-3,{size:5.5,exact:true,bold:true,align:'right',col:'rgba(255,255,255,.75)',stroke:'#1a1224',sw:1.5});return r;};}
 window.__game={get mode(){return mode;},get PL(){return PL;},get S(){return S;},get cur(){return cur;},get busy(){return busy;},get DL(){return DL;},get CH(){return CH;},get BT(){return BT;},get panel(){return S.panel;},get menu(){return S.menu;}};
 }
