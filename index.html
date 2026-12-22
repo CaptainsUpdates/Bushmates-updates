@@ -3832,7 +3832,10 @@ async function innScene(){if(S.f.ch8||!S.f.ch8inv)return;
   const dv0=per('davo',TX(8),TY(4),2,LOOK.davo,null);cur.npcs.push(dv0);
   await say("DAVO: There ya are! Norma's sorted us a room. Early night, eh? We're up before the sun!");
   await fade(1,24,'#0c0a1a');S.clock=5*60+20;lastNight=isNight();dawnHeard=true;healAll();rollWx();
-  loadMap('inn',5,4,3);const dv=per('davo',TX(8),TY(4),2,LOOK.davo,null),no=N('norma');cur.npcs.push(dv);await wait(30);await fade(0,24);
+  loadMap('inn',5,4,3);const dv=per('davo',TX(8),TY(4),2,LOOK.davo,null),no=N('norma');cur.npcs.push(dv);
+  /* Clippa, keeping to herself at the table in the corner (Rusty spots her there later, at the cave) */
+  const cp=per('clippa',TX(10),TY(5),0,LOOK.clippa,null,{wander:false,noWander:true});cur.npcs.push(cp);
+  await wait(30);await fade(0,24);
   await say("The next morning, before sunrise. The lobby smells like bacon and strong tea.");
   await say("NORMA: Brekkie's up! Bacon and egg rolls, extra sauce. Get it into ya.");
   await jingle(`${PL.name} and the team ate a hearty brekkie and feel bonzer!`);
@@ -3850,10 +3853,12 @@ async function innScene(){if(S.f.ch8||!S.f.ch8inv)return;
   await say("DAVO: That's it! THAT'S THE SOUND!");
   await wait(30);await say("The hum fades away as the first light spills across the floor.");
   await say("LEADER RUSTY: ...Listen close, both of ya. I can't talk here. Too many ears.");
+  cp.dir=2;   /* ...and she's listening */
   await say("LEADER RUSTY: Head out the NORTH GATE and follow the old track to the red rocks. Where the track ends, look east for a gap in the rock shaped like a Boomeroo's ear.");
   await say("LEADER RUSTY: Squeeze through and you'll find a cave. I'll unlock the gate on my way. Meet me there. I'll be along later.");
   await say("LEADER RUSTY: And make sure nobody follows you.");
   ru.speed=1;const ep=pathTo(ru,TX(5),TY(8));if(ep)await walk(ru,ep);await wait(4);sfx('door');ru.hidden=true;
+  await wait(20);cp.speed=1;const cpp=pathTo(cp,TX(5),TY(8));if(cpp)await walk(cp,cpp);await wait(4);sfx('door');cp.hidden=true;cur.npcs=cur.npcs.filter(n=>n!==cp&&n!==ru);   /* Clippa slips out after him */
   dv.dir=2;await say("DAVO: A secret cave?! Mate, this is it!");
   await say("DAVO: I'll stay in town and keep an eye on Team Snip. If they so much as sneeze north, I'll come running. Go!");
   S.f.ch8=1;autosave();}
@@ -3896,7 +3901,7 @@ async function rockScene(){if(S.f.ch8cave||!S.f.ch8)return;
     await say("LEADER RUSTY: He's waiting inside. But fair warning: Didgeridog won't go with anyone who hasn't earned it. He won't be caught without a fight.");
     S.f.ch8rusty=1;}
   else await say("LEADER RUSTY: You're back. Good. Now, about that eavesdropper...");
-  const cl=per('clippa',TX(17),TY(11),1,LOOK.clippa,null);cl.speed=1;await walkIn(cl,TX(17),TY(11));
+  const cl=per('clippa',TX(17),TY(11),1,LOOK.clippa,null);cl.speed=1;await walkIn(cl,TX(17),TY(11),true);   /* along the track, never out of the cave */
   await say("???: Ooh, a secret cave! Ta for the directions, Rusty. Very thorough.");
   cl.speed=1;p=pathNextTo(cl,PL.x,PL.y);if(p)await walk(cl,p);faceTo(cl,PL.x,PL.y);ru.dir=cl.x<ru.x?2:3;PL.dir=cl.x<PL.x?2:cl.x>PL.x?3:cl.y<PL.y?1:0;
   if(!S.f.clippaMet){S.f.clippaMet=1;
@@ -3912,7 +3917,7 @@ async function rockScene(){if(S.f.ch8cave||!S.f.ch8)return;
   await say("CLIPPA: UGH! You've made a right mess of my hair!");
   await say("CLIPPA: Fine! Keep your dusty dog. But Darryl's already hot on the trail of the other two. You can't be everywhere at once, kid!");
   await say("CLIPPA: Team Snip! PACK UP! We're getting out of this dust bowl!");
-  cl.speed=2;await walkOff(cl);
+  cl.speed=2;await walkOff(cl,true);   /* back down the track, not into Didgeridog's cave */
   faceTo(ru,PL.x,PL.y);PL.dir=ru.x<PL.x?2:ru.x>PL.x?3:ru.y<PL.y?1:0;
   await say("LEADER RUSTY: Strewth. You sent a Team Snip Admin running with her tail between her legs.");
   await say("LEADER RUSTY: Listen. That's their ute. They're clearing out of town. Good riddance.");
@@ -6492,9 +6497,9 @@ function isExit(x,y){return(cur.warps||[]).some(w=>w.x===x&&w.y===y&&(w.kind==='
 function wkBFS(x0,y0,goal){const K=(x,y)=>x+','+y,prev=new Map([[K(x0,y0),null]]),q=[[x0,y0]];
   while(q.length){const[x,y]=q.shift();if((x!==x0||y!==y0)&&goal(x,y)){let p='',k=K(x,y);while(prev.get(k)){const[a,b,i]=prev.get(k);p='DULR'[i]+p;k=K(a,b);}return{x,y,p};}
     for(let i=0;i<4;i++){const[dx,dy]=DV[i],X=x+dx,Y=y+dy,k=K(X,Y);if(prev.has(k)||!(wkOpen(X,Y)||isExit(X,Y))||(PL.x===X&&PL.y===Y))continue;prev.set(k,[x,y,i]);q.push([X,Y]);}}return null;}
-async function walkOff(n){if(!n)return;const r=wkBFS(n.x,n.y,(x,y)=>offScr(x,y)||isExit(x,y));if(r){await walk(n,r.p);if(!offScr(r.x,r.y))sfx('door');}
+async function walkOff(n,noDoors){if(!n)return;const r=wkBFS(n.x,n.y,(x,y)=>noDoors?offScr(x,y)&&!isExit(x,y):offScr(x,y)||isExit(x,y));if(r){await walk(n,r.p);if(!offScr(r.x,r.y))sfx('door');}
   n.hidden=true;cur.npcs=cur.npcs.filter(m=>m!==n);}
-async function walkIn(n,x,y){const r=wkBFS(x,y,(a,b)=>offScr(a,b)||isExit(a,b));const inv={U:'D',D:'U',L:'R',R:'L'};
+async function walkIn(n,x,y,noDoors){const r=wkBFS(x,y,(a,b)=>noDoors?offScr(a,b)&&!isExit(a,b):offScr(a,b)||isExit(a,b));const inv={U:'D',D:'U',L:'R',R:'L'};
   if(!cur.npcs.includes(n))cur.npcs.push(n);if(!r){n.x=x;n.y=y;n.px=x*16;n.py=y*16;return;}
   n.x=r.x;n.y=r.y;n.px=r.x*16;n.py=r.y*16;n.hidden=false;n.moving=false;if(!offScr(r.x,r.y))sfx('door');await walk(n,r.p.split('').reverse().map(c=>inv[c]).join(''));}
 async function walkSeen(n,path){let i=0;path=path||'';while(i<path.length&&!fullyOn(n)){await walk(n,path[i]);i++;}return path.slice(i);}
@@ -21601,7 +21606,7 @@ const rItemKey=()=>PADMODE?PADLBL().x:KN('up');
   if(mode==='surv'&&typeof SV!=='undefined'&&SV&&SV.state==='play'&&typeof frenzyRec==='function'&&frenzyRec().manual)Object.assign(PADMAP,{2:'m3',3:'m4'});
   op();
   /* the TV games read presses from their own buffer (RPRESS), filled before this frame's controller check, so pass controller presses on too */
-  if((mode==='race'||mode==='surv')&&!(DL.active||CH.active))for(const k in pressed)if(pressed[k])RPRESS[k]=true;
+  if((mode==='race'||mode==='surv'||mode==='walk'||mode==='gully')&&!(DL.active||CH.active))for(const k in pressed)if(pressed[k])RPRESS[k]=true;   /* Bushwalk and Gully Gold too */
   try{for(const k in pressed)if(pressed[k])FRAMEP[k]=true;}catch(e){}
   let gp=null;try{for(const p of(navigator.getGamepads?navigator.getGamepads():[]))if(p&&p.connected){gp=p;break;}}catch(e){}
   PADAX={x:0,y:0};if(gp&&(mode==='race'||mode==='surv')){const ax=gp.axes[0]||0,ay=gp.axes[1]||0,m=Math.hypot(ax,ay),DZ=.2;
@@ -24224,8 +24229,28 @@ const HBG=(()=>{const W=SW,H=SH,HZ=66;let seed=1;const rnd=()=>{seed=(seed*16807
 {const C={};const db=drawBattle;drawBattle=function(){const id=cur&&cur.id,k=id==='route5'&&PL.y<18?'gg':id==='drumhill'?'bh':null;
   if(k){if(!C[k])C[k]=k==='gg'?HBG.gumPass():HBG.hill2();const b=SP.battleBg,b2=SP.battleBg2,b3=SP.battleBg3;SP.battleBg=SP.battleBg2=SP.battleBg3=C[k];
     try{return db.apply(this,arguments);}finally{SP.battleBg=b;SP.battleBg2=b2;SP.battleBg3=b3;}}return db.apply(this,arguments);};}
+/* ---- people and Bushmates that turn up on the map partway through (added in a cutscene, or unhidden) fade in over about
+   a third of a second instead of popping into existence. Everyone already there when a map loads just appears with it, and
+   a character whose object is rebuilt in place (same id, drawn a moment ago) carries straight on ---- */
+{const SEEN=new WeakMap(),IDT=new Map();let T0=-99;
+  const lm=loadMap;loadMap=function(...a){const r=lm.apply(this,a);T0=T;IDT.clear();return r;};
+  const ou=update;update=function(){try{if(cur&&cur.npcs)for(const n of cur.npcs){if(!n)continue;if(n.hidden)n.__hidT=T;else if(n.id!=null&&SEEN.has(n))IDT.set(String(n.id),T);}}catch(e){}return ou.apply(this,arguments);};   /* (kept up through battles, so the map's people don't fade back in afterwards) */
+  const de=drawEnt;drawEnt=function(e){if(!e||e===PL||e.noFade||e.born!=null)return de.apply(this,arguments);
+    let s=SEEN.get(e);
+    if(s==null){const k=e.id!=null?String(e.id):null,last=k!=null?IDT.get(k):null;s=(T-T0<=3||(last!=null&&T-last<=4))?-999:T;SEEN.set(e,s);}
+    else if(e.__hidT!=null&&T-e.__hidT<=2&&T-s>2&&!(T-T0<=3)){s=T;SEEN.set(e,s);}   /* just unhidden: fade in again */
+    if(e.id!=null)IDT.set(String(e.id),T);
+    const a=Math.min(1,(T-s)/20);if(a>=1)return de.apply(this,arguments);
+    const ga=ctx.globalAlpha;ctx.globalAlpha=ga*Math.max(0,a);try{return de.apply(this,arguments);}finally{ctx.globalAlpha=ga;}};}
+/* ---- level evolutions only happen when a Bushmate actually levels up in a battle (not just because it's already past the
+   level, e.g. after you cancelled its evolution, or it was caught or traded at a higher level). Cancelling with B now sticks
+   until it levels up again ---- */
+{const LVUP=new Set();
+  const gx=gainXP;gainXP=function(m,n){const l0=m&&m.lv;const r=gx.apply(this,arguments);try{if(m&&m.lv>l0)LVUP.add(m);}catch(e){}return r;};
+  const b0=battle;battle=async function(...a){LVUP.clear();return b0.apply(this,a);};
+  checkEvos=async function(){const L=[...LVUP];LVUP.clear();for(const m of PL.party.slice())if(L.includes(m)&&canLvlEvo(m))await evolve(m,EVO[m.key].to);};}
 /* the game's version (the same number as "build" in the online update's version.json), shown on the title screen */
-const GAME_BUILD=85;
+const GAME_BUILD=90;
 {const od=drawTitle;drawTitle=function(){const r=od.apply(this,arguments);txt(`Version ${GAME_BUILD}`,SW-4,SH-3,{size:5.5,exact:true,bold:true,align:'right',col:'rgba(255,255,255,.75)',stroke:'#1a1224',sw:1.5});return r;};}
 window.__game={get mode(){return mode;},get PL(){return PL;},get S(){return S;},get cur(){return cur;},get busy(){return busy;},get DL(){return DL;},get CH(){return CH;},get BT(){return BT;},get panel(){return S.panel;},get menu(){return S.menu;}};
 }
