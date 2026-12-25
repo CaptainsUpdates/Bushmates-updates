@@ -26125,6 +26125,22 @@ if(MAPS.gully)MAPS.gully.music='gully_new';try{AREASONGS=null;}catch(e){}
   nightSong=function(k){const nk=ns(k),S=LOWNIGHT.has(k)&&nk==='night_'+k&&SONGS[nk];
     if(S&&S.tr&&!S._low){S._low=1;for(const t of[S.tr[0],S.tr[S.tr.length-1]]){const by={};for(const i in t.by)by[i]=t.by[i].map(e=>e.f>0?Object.assign({},e,{f:e.f/2}):e);t.by=by;}S.__nat=null;try{MIXTR.delete(S);}catch(e){}}
     return nk;};}
+/* ---------- Mossy Gully's tune now: "Creek hop", a cheeky, bouncy guitar tune skipping from stone to stone. The same acoustic guitars as Glowpeak
+   play the tune, its harmony and the chords, over a round bass and a soft low drum (nothing above E5; no shaker, clapsticks, didgeridoo or
+   synthy held notes). "Ferns and drips" (gully_new) is kept as a spare ---------- */
+SOFTTUNE('gully_hop',{bpm:118,lead:'pluck',ch:'D D C G D Bm C A G D C G Em G A D',lv:.24,bv:.07,cv:.024,uv:.026,dv:.028,cb:52,
+  mel:'A4 - D5 . A4 - F#4 - | A4 B4 A4 F#4 D4 - - - | G4 - C5 . G4 - E4 - | G4 A4 B4 - D5 - . . | A4 - D5 . A4 - F#4 A4 | B4 - D5 - B4 F#4 D4 - | E4 - G4 - C5 - B4 G4 | A4 - - - E4 - . . | '+
+      'B4 - - D5 B4 - G4 - | A4 - - D5 A4 - F#4 - | G4 - E4 G4 C5 - E5 - | D5 - B4 - G4 - . . | E4 - G4 B4 - G4 E5 - | D5 - B4 G4 - B4 D5 - | C#5 - A4 - E4 G4 C#5 - | D5 - - - - - . .',
+  bass:['0 - . 2 - . 3 -','0 - . 2 - 0 2 -'],comp:['. . 1 - . . 1 -'],comp2:['. . 2 - . . 2 -'],drum:['b . . . b . . .','b . . b . . b .']});
+{const S=SONGS.gully_hop,[L,B,c1,c2,H,D]=S.tr,half=q=>{const by={};for(const i in L.by)if((+i%2===0)===q)by[i]=L.by[i];return by;},G=(t,o)=>Object.assign({},t,{w:'aguitar'},o);
+  /* the tune is split in two: notes on the beat a little louder, the ones between lighter */
+  S.tr=[G(L,{by:half(true),vol:.108,nv:'guitar2'}),G(L,{by:half(false),vol:.078,nv:'guitar2'}),G(H,{vol:.034,nv:'guitar2'}),Object.assign({},B,{vol:.066,lp:380,nv:'bass2'}),G(c1,{vol:.038,nv:'chop2'}),G(c2,{vol:.034,nv:'chop2'}),Object.assign({},D,{vol:.026})];
+  NATGAIN.gully_hop=[.153,.121,.047,.06,.078,.069,.067];
+  /* at night: slower, and one low flute plays the whole tune (both halves joined back together) an octave down, with the star-bells down an octave too */
+  try{const N=SONGS[nightSong('gully_hop')],low=by=>{const o={};for(const i in by)o[i]=by[i].map(e=>e.f>0?Object.assign({},e,{f:e.f/2}):e);return o;},t=N.tr;
+    delete t[0].nv;t[0].by=low(L.by);t[0].vol=.082;t[t.length-1].by=low(t[t.length-1].by);t.splice(1,1);
+    NATGAIN.night_gully_hop=[.095,.034,.046,.056,.05,.034,.008];}catch(e){console.warn(e);}}
+if(MAPS.gully)MAPS.gully.music='gully_hop';try{AREASONGS=null;}catch(e){}
 /* the painted battle backdrops have to be ready before anything else touches them: a place with its own backdrop (Ghost Gum Pass, a gym,
    the surf shed) borrows the usual ones and hands them back, so if the first battle happened there it handed back the old, plain ones for good */
 {const db=drawBattle;drawBattle=function(){nbgInit();return db.apply(this,arguments);};}
@@ -26163,7 +26179,7 @@ function tapeStep(S,sp){if(!RETROMUSIC)return false;const buf=TAPES.get(tapeKey(
 for(const k of['forest','night_forest'])for(const t of SONGS[k]&&SONGS[k].tr||[])if(t.w==='perc')t.noShake=1;
 {const v0=voice;voice=function(tr,e,...r){if(tr.noShake&&e.f===-5)return;return v0.call(this,tr,e,...r);};}
 /* the game's version (the same number as "build" in the online update's version.json), shown on the title screen */
-const GAME_BUILD=219;
+const GAME_BUILD=220;
 {const od=drawTitle;drawTitle=function(){const r=od.apply(this,arguments);txt(`Version ${GAME_BUILD}`,SW-4,SH-3,{size:5.5,exact:true,bold:true,align:'right',col:'rgba(255,255,255,.75)',stroke:'#1a1224',sw:1.5});return r;};}
 window.__game={get mode(){return mode;},get PL(){return PL;},get S(){return S;},get cur(){return cur;},get busy(){return busy;},get DL(){return DL;},get CH(){return CH;},get BT(){return BT;},get panel(){return S.panel;},get menu(){return S.menu;}};
 }
